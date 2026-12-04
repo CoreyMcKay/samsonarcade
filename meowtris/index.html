@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MEOWTRIS — Samson Arcade</title>
+  <meta name="description" content="MEOWTRIS: Tetris, cat-ified. Stack the falling blocks, clear lines to feed the cat fish, and chase the PURRFECT clear. Levels speed up, best score wins." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #14131f; --panel: #1d1c2e; --ink: #f5f0e6; --ink-soft: #a9a4c0;
+      --red: #ff5d5d; --gold: #ffd23f; --line: #2e2c4a; --teal: #4fd1c5;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: 'Nunito', sans-serif; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 1.25rem 1rem 2rem;
+    }
+    h1, .hud b, .bigbtn, .over-title, .touchbtn, .strip b { font-family: 'Bungee', cursive; }
+    .topbar { width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .topbar a.logo { color: var(--ink); text-decoration: none; font-family: 'Bungee', cursive; font-size: 1rem; }
+    .topbar a.logo span { color: var(--red); }
+    .topbar a.home { color: var(--ink-soft); text-decoration: none; font-weight: 800; font-size: 0.9rem; }
+    .topbar a.home:hover { color: var(--gold); }
+    header { text-align: center; margin-bottom: 1rem; }
+    header h1 { font-size: clamp(1.5rem, 6vw, 2.2rem); letter-spacing: 0.04em; }
+    header h1 .star { color: var(--gold); }
+    header p { color: var(--ink-soft); font-weight: 600; margin-top: 0.3rem; font-size: 0.92rem; }
+    header p b { color: var(--teal); }
+    header .hero { height: 96px; margin-bottom: 0.3rem; mix-blend-mode: screen; image-rendering: pixelated; }
+
+    #stage { width: 100%; max-width: 560px; background: var(--panel); border: 4px solid var(--line);
+      border-radius: 18px; padding: 1rem; user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none; touch-action: none; position: relative; }
+
+    .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.9rem; padding: 0 0.2rem; }
+    .hud .cell { font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; }
+    .hud b { display: block; font-size: 1.35rem; color: var(--ink); letter-spacing: 0.04em; }
+    .hud .cell.score b { color: var(--gold); }
+    .hud .cell.lines b { color: var(--teal); }
+    .hud .cell.level b { color: var(--red); }
+    .hud .cell.best b { color: var(--ink); }
+
+    .strip { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.9rem;
+      background: #0e0d18; border: 3px solid var(--line); border-radius: 12px; padding: 0.5rem 0.8rem; }
+    .strip .lbl { font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; }
+    #next { display: block; background: #14131f; border-radius: 8px; }
+    .strip .fish { flex: 1; }
+    .strip .fish b { display: block; font-size: 1.15rem; color: var(--gold); }
+    .strip .fish span { color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; }
+    .strip .fish span b { display: inline; font-size: 0.85rem; color: var(--teal); font-family: 'Nunito', sans-serif; }
+
+    #game { display: block; width: 100%; max-width: 340px; margin: 0 auto; height: auto; background: #0e0d18;
+      border: 3px solid var(--line); border-radius: 12px; touch-action: none; cursor: pointer; }
+
+    .touchrow { display: flex; gap: 0.6rem; margin-top: 0.9rem; }
+    .touchbtn {
+      flex: 1; font-size: 1rem; letter-spacing: 0.05em;
+      background: var(--line); color: var(--ink); border: none; border-radius: 12px;
+      padding: 0.85rem 0.5rem; cursor: pointer; touch-action: none;
+      -webkit-user-select: none; user-select: none;
+    }
+    .touchbtn:active { background: var(--teal); color: #0e0d18; transform: translateY(2px); }
+    .touchbtn.drop { background: var(--red); color: #180608; }
+    .touchbtn.drop:active { background: var(--gold); }
+    .touchbtn.rot { background: #3a2f5e; }
+
+    .underboard { display: flex; justify-content: space-between; align-items: center; margin-top: 0.9rem; gap: 0.6rem; }
+    #toast { flex: 1; color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; min-height: 1.2em; }
+    #toast b { color: var(--gold); }
+    #toast .t { color: var(--teal); }
+    .pausebtn {
+      font-family: 'Bungee', cursive; font-size: 0.8rem; letter-spacing: 0.05em;
+      background: var(--line); color: var(--ink); border: none; border-radius: 10px;
+      padding: 0.55rem 1rem; cursor: pointer;
+    }
+    .pausebtn:active { transform: translateY(2px); }
+
+    .overlay {
+      position: absolute; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 1rem;
+      background: rgba(14, 13, 24, 0.94); text-align: center; padding: 1.5rem; z-index: 10;
+      border-radius: 14px;
+    }
+    .overlay.hidden { display: none; }
+    .over-title { font-size: clamp(1.4rem, 5.5vw, 2rem); color: var(--gold); letter-spacing: 0.04em; }
+    .over-title .red { color: var(--red); }
+    .over-sub { color: var(--ink-soft); font-weight: 700; font-size: 0.92rem; max-width: 340px; line-height: 1.55; }
+    .over-sub b { color: var(--gold); }
+    .over-sub .r { color: var(--red); font-weight: 800; }
+    .over-sub .t { color: var(--teal); font-weight: 800; }
+    .bigbtn {
+      font-size: 1rem; letter-spacing: 0.06em;
+      background: var(--red); color: #180608; border: none; border-radius: 14px;
+      padding: 0.85rem 2rem; cursor: pointer; font-family: 'Bungee', cursive;
+      box-shadow: 0 4px 0 #a02c2c; transition: transform 0.08s;
+    }
+    .bigbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a02c2c; }
+    .bigbtn.alt { background: var(--teal); box-shadow: 0 4px 0 #2c7a73; }
+    .bigbtn.alt:active { box-shadow: 0 1px 0 #2c7a73; }
+    .quip { color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; font-style: italic; }
+    .newbest { color: var(--gold); font-family: 'Bungee', cursive; font-size: 0.9rem; letter-spacing: 0.08em;
+      animation: blink 0.7s steps(2) infinite; }
+    @keyframes blink { 50% { opacity: 0.35; } }
+    .newbest.hidden { display: none; }
+
+    .hint { margin-top: 1rem; color: var(--ink-soft); font-weight: 600; font-size: 0.88rem; text-align: center; }
+    .hint b { color: var(--gold); }
+    footer { margin-top: 1.4rem; color: var(--ink-soft); font-size: 0.8rem; font-weight: 600; text-align: center; }
+    footer a { color: var(--gold); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="logo" href="../"><span>★</span> ARCADE</a>
+    <a class="home" href="../">← back to the arcade</a>
+  </div>
+
+  <header>
+    <img class="hero" src="../assets/images/meowtris/hero.webp" alt="A pixel orange cat sitting on a stack of colorful Tetris blocks with little fish floating nearby" />
+    <h1><span class="star">★</span> MEOWTRIS <span class="star">★</span></h1>
+    <p>Tetris, cat-ified. Stack the blocks, clear lines, and <b>feed the cat.</b></p>
+  </header>
+
+  <div id="stage">
+    <div class="hud">
+      <div class="cell score">SCORE<b id="score">0</b></div>
+      <div class="cell lines">LINES<b id="lines">0</b></div>
+      <div class="cell level">LEVEL<b id="level">1</b></div>
+      <div class="cell best">BEST<b id="best">0</b></div>
+    </div>
+
+    <div class="strip">
+      <span class="lbl">NEXT</span>
+      <canvas id="next" width="120" height="72"></canvas>
+      <div class="fish"><b id="fish">0 fish</b><span id="catMood">the cat is <b>hungry</b>. clear a line to feed it.</span></div>
+    </div>
+
+    <canvas id="game" width="280" height="560"></canvas>
+
+    <div class="touchrow">
+      <button class="touchbtn" id="leftBtn" aria-label="Move left">◀</button>
+      <button class="touchbtn rot" id="rotBtn" aria-label="Rotate">⟳</button>
+      <button class="touchbtn" id="rightBtn" aria-label="Move right">▶</button>
+    </div>
+    <div class="touchrow">
+      <button class="touchbtn" id="softBtn" aria-label="Soft drop">▼ SOFT</button>
+      <button class="touchbtn drop" id="dropBtn" aria-label="Hard drop">⤓ DROP</button>
+    </div>
+
+    <div class="underboard">
+      <div id="toast">tap START, then stack the blocks. the cat is watching.</div>
+      <button class="pausebtn" id="pauseBtn">⏸ PAUSE</button>
+    </div>
+
+    <div class="overlay" id="startOverlay">
+      <div class="over-title">MEOWTRIS</div>
+      <p class="over-sub">the classic block-stacker, cat-ified.<br />
+      every line you clear feeds the cat <b>a fish</b>.<br />
+      clear <b>4 lines at once</b> for a PURRFECT +800.<br />
+      the blocks fall faster every <span class="t">10 lines</span> —<br />
+      stack too high and it's <span class="r">game over</span>.</p>
+      <button class="bigbtn" id="startBtn">▶ STACK</button>
+      <p class="over-sub" style="font-size:0.78rem">best: <b id="menuBest">—</b></p>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="over-title"><span class="red">THE CAT KNOCKED IT OVER!</span></div>
+      <p class="over-sub">final score: <b id="finalScore">0</b> · lines: <b id="finalLines">0</b> · fish fed: <b id="finalFish">0</b></p>
+      <p class="over-sub" style="font-size:0.8rem">best: <b id="finalBest">—</b></p>
+      <p class="quip" id="quip"></p>
+      <p class="newbest hidden" id="newBest">★ NEW BEST ★</p>
+      <button class="bigbtn alt" id="againBtn">↻ STACK AGAIN</button>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="over-title">PAWS-ED</div>
+      <p class="over-sub">the blocks wait. the cat does not.</p>
+      <button class="bigbtn" id="resumeBtn">▶ RESUME</button>
+    </div>
+  </div>
+
+  <p class="hint"><b>← →</b> move · <b>↑ / X</b> rotate · <b>↓</b> soft drop · <b>space</b> hard drop · <b>P</b> pauses</p>
+  <footer>the cats deny everything · <a href="../">samson arcade</a></footer>
+
+  <script>
+    'use strict';
+    var COLS = 10, ROWS = 20, CELL = 28;
+    var W = COLS * CELL, H = ROWS * CELL;
+    var canvas = document.getElementById('game');
+    var ctx = canvas.getContext('2d');
+    var nextCanvas = document.getElementById('next');
+    var nctx = nextCanvas.getContext('2d');
+    var scoreEl = document.getElementById('score');
+    var linesEl = document.getElementById('lines');
+    var levelEl = document.getElementById('level');
+    var bestEl = document.getElementById('best');
+    var fishEl = document.getElementById('fish');
+    var moodEl = document.getElementById('catMood');
+    var toastEl = document.getElementById('toast');
+    var pauseBtn = document.getElementById('pauseBtn');
+    var startOverlay = document.getElementById('startOverlay');
+    var overOverlay = document.getElementById('overOverlay');
+    var pauseOverlay = document.getElementById('pauseOverlay');
+    var menuBest = document.getElementById('menuBest');
+
+    var QUIPS = [
+      'the tower fell. the cat blames gravity.',
+      'somewhere, a fish is still uneaten.',
+      'the cat has already knocked over something else.',
+      'a noble stack. a tragic ending.',
+      'the blocks were fine until they met the cat.',
+      'the cat demands a rematch. and a treat.'
+    ];
+    var BEST_KEY = 'meowtrisBest';
+
+    var SHAPES = {
+      I: { cells: [[0,1],[1,1],[2,1],[3,1]], color: '#4fd1c5', dark: '#2a8a81', light: '#8ff0e6' },
+      O: { cells: [[0,0],[1,0],[0,1],[1,1]], color: '#ffd23f', dark: '#b8911f', light: '#ffe98a' },
+      T: { cells: [[1,0],[0,1],[1,1],[2,1]], color: '#b388ff', dark: '#7a54c9', light: '#d3b8ff' },
+      S: { cells: [[1,0],[2,0],[0,1],[1,1]], color: '#69d66b', dark: '#3d9a40', light: '#a5ec9f' },
+      Z: { cells: [[0,0],[1,0],[1,1],[2,1]], color: '#ff5d5d', dark: '#b03030', light: '#ff9a9a' },
+      J: { cells: [[0,0],[0,1],[1,1],[2,1]], color: '#6aa9ff', dark: '#3a6fc4', light: '#a5c8ff' },
+      L: { cells: [[2,0],[0,1],[1,1],[2,1]], color: '#f5a623', dark: '#b3740a', light: '#ffc95e' }
+    };
+    var ORDER = ['I', 'O', 'T', 'S', 'Z', 'J', 'L'];
+    var LINE_PTS = [0, 100, 300, 500, 800];
+
+    var board, bag, cur, nxt, score, lines, level, fish, best;
+    var state = 'menu'; // menu | playing | paused | over | clearing
+    var pausedFrom = null;
+    var dropTimer = 0, clearTimer = 0, clearingRows = [];
+    var softDrop = false;
+    var raf = null, lastTs = 0;
+
+    try { best = JSON.parse(localStorage.getItem(BEST_KEY) || '0') || 0; } catch (e) { best = 0; }
+    bestEl.textContent = best;
+    menuBest.textContent = best > 0 ? String(best) : '—';
+
+    // ---- audio: tiny synth blips ----
+    var AC = null;
+    function audio() {
+      if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+      if (AC && AC.state === 'suspended') AC.resume();
+      return AC;
+    }
+    function beep(freq, dur, type, vol, when) {
+      var ac = audio(); if (!ac) return;
+      var o = ac.createOscillator(), g = ac.createGain();
+      var t = ac.currentTime + (when || 0);
+      o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol || 0.06, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    var sfx = {
+      move: function () { beep(340, 0.04, 'square', 0.03); },
+      rotate: function () { beep(520, 0.05, 'square', 0.04); beep(780, 0.05, 'square', 0.03, 0.03); },
+      lock: function () { beep(180, 0.07, 'triangle', 0.08); },
+      clear: function (n) {
+        var base = [523, 659, 784, 1046];
+        for (var i = 0; i < Math.min(n + 1, 4); i++) beep(base[i], 0.1, 'triangle', 0.08, i * 0.06);
+      },
+      tetris: function () { [523, 659, 784, 1046, 1318].forEach(function (f, i) { beep(f, 0.12, 'triangle', 0.09, i * 0.07); }); },
+      level: function () { [659, 784, 988].forEach(function (f, i) { beep(f, 0.1, 'square', 0.06, i * 0.07); }); },
+      over: function () { [392, 330, 262, 196].forEach(function (f, i) { beep(f, 0.18, 'triangle', 0.08, i * 0.16); }); }
+    };
+
+    function setToast(html) { toastEl.innerHTML = html; }
+    function setFish() {
+      fishEl.textContent = fish + (fish === 1 ? ' fish' : ' fish');
+      var mood = fish === 0 ? 'the cat is <b>hungry</b>. clear a line to feed it.'
+        : fish < 5 ? 'the cat is <b>snacking</b>. keep the fish coming.'
+        : fish < 15 ? 'the cat is <b>pleased</b>. it may let you live.'
+        : fish < 30 ? 'the cat is <b>full</b>. and still judging you.'
+        : 'the cat is <b>legendary</b>. a fish feast for the ages.';
+      moodEl.innerHTML = mood;
+    }
+
+    function emptyBoard() {
+      var b = [];
+      for (var y = 0; y < ROWS; y++) { b.push(new Array(COLS).fill(null)); }
+      return b;
+    }
+
+    function newBag() {
+      bag = ORDER.slice();
+      for (var i = bag.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var t = bag[i]; bag[i] = bag[j]; bag[j] = t;
+      }
+    }
+    function drawPiece() {
+      if (bag.length === 0) newBag();
+      return bag.pop();
+    }
+
+    function spawnPiece() {
+      var type = nxt || drawPiece();
+      nxt = drawPiece();
+      var shape = SHAPES[type];
+      cur = { type: type, cells: shape.cells.map(function (c) { return [c[0], c[1]]; }),
+              x: 3, y: type === 'I' ? -1 : 0 };
+      if (collides(cur.cells, cur.x, cur.y)) { gameOver(); return false; }
+      dropTimer = 0;
+      drawNext();
+      return true;
+    }
+
+    function collides(cells, px, py) {
+      for (var i = 0; i < cells.length; i++) {
+        var x = px + cells[i][0], y = py + cells[i][1];
+        if (x < 0 || x >= COLS || y >= ROWS) return true;
+        if (y >= 0 && board[y][x]) return true;
+      }
+      return false;
+    }
+
+    function rotateCells(cells) {
+      // rotate 90° clockwise around the piece bounding box
+      var maxX = 0, maxY = 0;
+      cells.forEach(function (c) { if (c[0] > maxX) maxX = c[0]; if (c[1] > maxY) maxY = c[1]; });
+      return cells.map(function (c) { return [maxY - c[1], c[0]]; });
+    }
+
+    function tryRotate() {
+      if (!cur || state !== 'playing') return;
+      var rot = rotateCells(cur.cells);
+      var kicks = [0, -1, 1, -2, 2];
+      for (var i = 0; i < kicks.length; i++) {
+        if (!collides(rot, cur.x + kicks[i], cur.y)) {
+          cur.cells = rot; cur.x += kicks[i];
+          sfx.rotate(); draw(); return;
+        }
+      }
+    }
+
+    function tryMove(dx) {
+      if (!cur || state !== 'playing') return;
+      if (!collides(cur.cells, cur.x + dx, cur.y)) {
+        cur.x += dx; sfx.move(); draw();
+      }
+    }
+
+    function hardDrop() {
+      if (!cur || state !== 'playing') return;
+      var d = 0;
+      while (!collides(cur.cells, cur.x, cur.y + 1)) { cur.y++; d++; }
+      score += d * 2;
+      scoreEl.textContent = score;
+      lockPiece();
+    }
+
+    function lockPiece() {
+      var shape = SHAPES[cur.type];
+      cur.cells.forEach(function (c) {
+        var x = cur.x + c[0], y = cur.y + c[1];
+        if (y >= 0 && y < ROWS && x >= 0 && x < COLS) board[y][x] = cur.type;
+      });
+      sfx.lock();
+      var rows = [];
+      for (var y = 0; y < ROWS; y++) {
+        var full = true;
+        for (var x = 0; x < COLS; x++) if (!board[y][x]) { full = false; break; }
+        if (full) rows.push(y);
+      }
+      if (rows.length > 0) {
+        clearingRows = rows;
+        state = 'clearing';
+        clearTimer = 0;
+        if (rows.length === 4) sfx.tetris(); else sfx.clear(rows.length);
+        draw();
+      } else {
+        spawnPiece();
+        draw();
+      }
+    }
+
+    function finishClear() {
+      var n = clearingRows.length;
+      clearingRows.sort(function (a, b) { return a - b; });
+      clearingRows.forEach(function (y) {
+        board.splice(y, 1);
+        board.unshift(new Array(COLS).fill(null));
+      });
+      clearingRows = [];
+      lines += n;
+      fish += n;
+      score += LINE_PTS[n] * level;
+      var newLevel = Math.floor(lines / 10) + 1;
+      if (newLevel > level) {
+        level = newLevel;
+        levelEl.textContent = level;
+        sfx.level();
+        setToast('<b>level ' + level + '!</b> the blocks fall faster. the cat approves.');
+      } else if (n === 4) {
+        setToast('<b>PURRFECT!</b> four lines at once — the cat eats ' + n + ' fish. +' + (LINE_PTS[n] * level) + ' pts');
+      } else {
+        setToast('<b>NOM!</b> the cat eats ' + n + (n === 1 ? ' fish' : ' fish') + '. +' + (LINE_PTS[n] * level) + ' pts');
+      }
+      linesEl.textContent = lines;
+      scoreEl.textContent = score;
+      setFish();
+      state = 'playing';
+      spawnPiece();
+      draw();
+    }
+
+    function dropInterval() {
+      return Math.max(80, 750 - (level - 1) * 65);
+    }
+
+    function resetGame() {
+      board = emptyBoard();
+      bag = [];
+      nxt = null;
+      score = 0; lines = 0; level = 1; fish = 0;
+      scoreEl.textContent = '0';
+      linesEl.textContent = '0';
+      levelEl.textContent = '1';
+      setFish();
+      startOverlay.classList.add('hidden');
+      overOverlay.classList.add('hidden');
+      pauseOverlay.classList.add('hidden');
+      pauseBtn.textContent = '⏸ PAUSE';
+      setToast('tap START, then stack the blocks. the cat is watching.');
+      state = 'playing';
+      audio();
+      spawnPiece();
+      draw();
+      startLoop();
+    }
+
+    function gameOver() {
+      state = 'over';
+      sfx.over();
+      var isBest = score > best;
+      if (isBest) {
+        best = score;
+        try { localStorage.setItem(BEST_KEY, JSON.stringify(best)); } catch (e) {}
+      }
+      document.getElementById('finalScore').textContent = score;
+      document.getElementById('finalLines').textContent = lines;
+      document.getElementById('finalFish').textContent = fish;
+      document.getElementById('finalBest').textContent = best;
+      document.getElementById('quip').textContent = QUIPS[Math.floor(Math.random() * QUIPS.length)];
+      document.getElementById('newBest').classList.toggle('hidden', !isBest);
+      bestEl.textContent = best;
+      menuBest.textContent = String(best);
+      overOverlay.classList.remove('hidden');
+      draw();
+    }
+
+    function togglePause() {
+      if (state === 'playing' || state === 'clearing') {
+        pausedFrom = state;
+        state = 'paused';
+        pauseOverlay.classList.remove('hidden');
+        pauseBtn.textContent = '▶ RESUME';
+      } else if (state === 'paused') {
+        state = pausedFrom || 'playing';
+        pauseOverlay.classList.add('hidden');
+        pauseBtn.textContent = '⏸ PAUSE';
+        startLoop();
+      }
+    }
+
+    // ---- input ----
+    document.addEventListener('keydown', function (e) {
+      if (state === 'menu' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); resetGame(); return; }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { togglePause(); return; }
+      if (state !== 'playing') return;
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); tryMove(-1); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); tryMove(1); }
+      else if (e.key === 'ArrowUp' || e.key === 'x' || e.key === 'X') { e.preventDefault(); tryRotate(); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); softDrop = true; }
+      else if (e.key === ' ') { e.preventDefault(); hardDrop(); }
+    });
+    document.addEventListener('keyup', function (e) {
+      if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') softDrop = false;
+    });
+
+    // tap the board to rotate; swipe down for soft drop
+    var touchStart = null;
+    canvas.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      touchStart = { x: e.clientX, y: e.clientY, t: Date.now() };
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    canvas.addEventListener('pointerup', function (e) {
+      if (!touchStart) return;
+      var dx = e.clientX - touchStart.x, dy = e.clientY - touchStart.y;
+      var adx = Math.abs(dx), ady = Math.abs(dy);
+      if (Math.max(adx, ady) < 12 && Date.now() - touchStart.t < 300) {
+        tryRotate();
+      } else if (ady > adx && dy > 24) {
+        if (cur && state === 'playing') {
+          var d = 0;
+          while (d < 3 && !collides(cur.cells, cur.x, cur.y + 1)) { cur.y++; d++; }
+          score += d; scoreEl.textContent = score; draw();
+        }
+      } else if (adx > 24) {
+        tryMove(dx > 0 ? 1 : -1);
+      }
+      touchStart = null;
+    });
+    canvas.addEventListener('pointercancel', function () { touchStart = null; });
+
+    var repeatTimer = null;
+    function bindRepeat(id, fn) {
+      var el = document.getElementById(id);
+      function start(e) {
+        e.preventDefault();
+        fn();
+        repeatTimer = setInterval(fn, 110);
+      }
+      function end(e) { e.preventDefault(); if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; } }
+      el.addEventListener('pointerdown', start);
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointerleave', end);
+      el.addEventListener('pointercancel', end);
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    }
+    bindRepeat('leftBtn', function () { tryMove(-1); });
+    bindRepeat('rightBtn', function () { tryMove(1); });
+    bindRepeat('softBtn', function () {
+      if (cur && state === 'playing' && !collides(cur.cells, cur.x, cur.y + 1)) {
+        cur.y++; score += 1; scoreEl.textContent = score; dropTimer = 0; draw();
+      }
+    });
+    document.getElementById('rotBtn').addEventListener('click', tryRotate);
+    document.getElementById('dropBtn').addEventListener('click', hardDrop);
+
+    document.getElementById('startBtn').addEventListener('click', resetGame);
+    document.getElementById('againBtn').addEventListener('click', resetGame);
+    document.getElementById('resumeBtn').addEventListener('click', togglePause);
+    pauseBtn.addEventListener('click', togglePause);
+
+    // ---- drawing ----
+    function shade(hex, amt) {
+      var n = parseInt(hex.slice(1), 16);
+      var r = Math.max(0, Math.min(255, (n >> 16) + amt));
+      var g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+      var b = Math.max(0, Math.min(255, (n & 255) + amt));
+      return 'rgb(' + r + ',' + g + ',' + b + ')';
+    }
+
+    function drawBlock(g, x, y, size, shape, ghost) {
+      var px = x * size, py = y * size;
+      if (ghost) {
+        g.strokeStyle = shape.color;
+        g.globalAlpha = 0.35;
+        g.lineWidth = 2;
+        g.strokeRect(px + 2, py + 2, size - 4, size - 4);
+        g.globalAlpha = 1;
+        return;
+      }
+      g.fillStyle = shape.dark;
+      g.fillRect(px, py, size, size);
+      g.fillStyle = shape.color;
+      g.fillRect(px + 2, py + 2, size - 4, size - 4);
+      g.fillStyle = shape.light;
+      g.fillRect(px + 3, py + 3, size - 6, 4);
+      g.fillRect(px + 3, py + 3, 4, size - 6);
+      // pixel-cat ears on the top edge
+      g.fillStyle = shape.color;
+      g.beginPath();
+      g.moveTo(px + 6, py + 2); g.lineTo(px + 9, py - 3); g.lineTo(px + 12, py + 2); g.closePath(); g.fill();
+      g.beginPath();
+      g.moveTo(px + size - 12, py + 2); g.lineTo(px + size - 9, py - 3); g.lineTo(px + size - 6, py + 2); g.closePath(); g.fill();
+    }
+
+    function drawNext() {
+      nctx.clearRect(0, 0, 120, 72);
+      if (!nxt) return;
+      var shape = SHAPES[nxt];
+      var size = 15;
+      var w = 0, h = 0;
+      shape.cells.forEach(function (c) { if (c[0] + 1 > w) w = c[0] + 1; if (c[1] + 1 > h) h = c[1] + 1; });
+      var ox = (120 - w * size) / 2, oy = (72 - h * size) / 2;
+      nctx.save();
+      nctx.translate(ox, oy + 3);
+      shape.cells.forEach(function (c) {
+        var px = c[0] * size, py = c[1] * size;
+        nctx.fillStyle = shape.dark; nctx.fillRect(px, py, size, size);
+        nctx.fillStyle = shape.color; nctx.fillRect(px + 1, py + 1, size - 2, size - 2);
+        nctx.fillStyle = shape.light; nctx.fillRect(px + 2, py + 2, size - 4, 3);
+      });
+      nctx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+      // backdrop grid
+      ctx.fillStyle = '#0e0d18';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = '#1d1c2e';
+      ctx.lineWidth = 1;
+      for (var gx = 1; gx < COLS; gx++) {
+        ctx.beginPath(); ctx.moveTo(gx * CELL, 0); ctx.lineTo(gx * CELL, H); ctx.stroke();
+      }
+      for (var gy = 1; gy < ROWS; gy++) {
+        ctx.beginPath(); ctx.moveTo(0, gy * CELL); ctx.lineTo(W, gy * CELL); ctx.stroke();
+      }
+      // locked blocks
+      for (var y = 0; y < ROWS; y++) {
+        for (var x = 0; x < COLS; x++) {
+          var t = board[y][x];
+          if (!t) continue;
+          if (clearingRows.indexOf(y) >= 0) {
+            ctx.fillStyle = (Math.floor(Date.now() / 90) % 2 === 0) ? '#ffffff' : SHAPES[t].color;
+            ctx.fillRect(x * CELL + 1, y * CELL + 1, CELL - 2, CELL - 2);
+          } else {
+            drawBlock(ctx, x, y, CELL, SHAPES[t], false);
+          }
+        }
+      }
+      // ghost + active piece
+      if (cur && (state === 'playing' || state === 'clearing')) {
+        var gy2 = cur.y;
+        while (!collides(cur.cells, cur.x, gy2 + 1)) gy2++;
+        var shape = SHAPES[cur.type];
+        if (gy2 !== cur.y) {
+          cur.cells.forEach(function (c) {
+            if (cur.y + c[1] >= 0) drawBlock(ctx, cur.x + c[0], gy2 + c[1], CELL, shape, true);
+          });
+        }
+        cur.cells.forEach(function (c) {
+          if (cur.y + c[1] >= 0) drawBlock(ctx, cur.x + c[0], cur.y + c[1], CELL, shape, false);
+        });
+      }
+    }
+
+    function loop(ts) {
+      if (state !== 'playing' && state !== 'clearing') { raf = null; return; }
+      var dt = lastTs ? Math.min(ts - lastTs, 100) : 16;
+      lastTs = ts;
+      if (state === 'clearing') {
+        clearTimer += dt;
+        draw();
+        if (clearTimer > 220) finishClear();
+      } else {
+        dropTimer += dt;
+        var interval = softDrop ? 40 : dropInterval();
+        while (dropTimer >= interval) {
+          dropTimer -= interval;
+          if (cur && !collides(cur.cells, cur.x, cur.y + 1)) {
+            cur.y++;
+            if (softDrop) { score += 1; scoreEl.textContent = score; }
+          } else {
+            lockPiece();
+            break;
+          }
+        }
+        draw();
+      }
+      raf = requestAnimationFrame(loop);
+    }
+
+    function startLoop() {
+      if (raf) return;
+      lastTs = 0;
+      raf = requestAnimationFrame(loop);
+    }
+
+    // menu attract mode: empty board + a preview piece
+    board = emptyBoard();
+    draw();
+    drawNext();
+  </script>
+</body>
+</html>
