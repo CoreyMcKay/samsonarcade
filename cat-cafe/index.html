@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CAT CAFÉ — Samson Arcade</title>
+  <meta name="description" content="CAT CAFÉ: the idle clicker where you run a café for cats. Tap the barista to serve coffee, hire purrista cats, upgrade the menu, and earn coins even while you're away." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #14131f; --panel: #1d1c2e; --ink: #f5f0e6; --ink-soft: #a9a4c0;
+      --red: #ff5d5d; --gold: #ffd23f; --line: #2e2c4a; --teal: #4fd1c5;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      background: var(--bg); color: var(--ink);
+      font-family: 'Nunito', sans-serif; min-height: 100vh;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 1.25rem 1rem 2rem;
+    }
+    h1, .hud b, .bigbtn, .shopbtn, .rank, .floatcoin { font-family: 'Bungee', cursive; }
+    .topbar { width: 100%; max-width: 560px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.8rem; }
+    .topbar a.logo { color: var(--ink); text-decoration: none; font-family: 'Bungee', cursive; font-size: 1rem; }
+    .topbar a.logo span { color: var(--red); }
+    .topbar a.home { color: var(--ink-soft); text-decoration: none; font-weight: 800; font-size: 0.9rem; }
+    .topbar a.home:hover { color: var(--gold); }
+    header { text-align: center; margin-bottom: 1rem; }
+    header h1 { font-size: clamp(1.5rem, 6vw, 2.2rem); letter-spacing: 0.04em; }
+    header h1 .star { color: var(--gold); }
+    header p { color: var(--ink-soft); font-weight: 600; margin-top: 0.3rem; font-size: 0.92rem; }
+    header p b { color: var(--teal); }
+    header .hero { height: 120px; margin-bottom: 0.3rem; mix-blend-mode: screen; image-rendering: pixelated; }
+
+    #stage { width: 100%; max-width: 560px; background: var(--panel); border: 4px solid var(--line);
+      border-radius: 18px; padding: 1rem; user-select: none; -webkit-user-select: none;
+      -webkit-touch-callout: none; position: relative; }
+
+    .hud { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; padding: 0 0.2rem; }
+    .hud .cell { font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; }
+    .hud b { display: block; font-size: 1.35rem; color: var(--ink); letter-spacing: 0.04em; }
+    .hud .cell.coins b { color: var(--gold); font-size: 1.7rem; }
+    .hud .cell.persec b { color: var(--teal); }
+    .hud .cell.served b { color: var(--red); }
+
+    .rankbar { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.9rem;
+      background: #0e0d18; border: 3px solid var(--line); border-radius: 12px; padding: 0.55rem 0.8rem; }
+    .rankbar .lbl { font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; white-space: nowrap; }
+    .rank { flex: 1; font-size: 0.95rem; color: var(--gold); letter-spacing: 0.03em; }
+    .rankbar .next { color: var(--ink-soft); font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
+
+    #tapzone { position: relative; display: block; width: 100%; background: #0e0d18;
+      border: 3px solid var(--line); border-radius: 14px; padding: 0.6rem 0.5rem 0.4rem;
+      cursor: pointer; touch-action: manipulation; overflow: hidden; }
+    #tapzone:active { border-color: var(--gold); }
+    #tapzone img { display: block; height: 190px; margin: 0 auto; mix-blend-mode: screen; image-rendering: pixelated;
+      transition: transform 0.07s ease; pointer-events: none; }
+    #tapzone.squish img { transform: scale(0.94); }
+    #tapzone .taplabel { text-align: center; color: var(--gold); font-size: 0.95rem; letter-spacing: 0.08em;
+      font-family: 'Bungee', cursive; margin-top: 0.2rem; pointer-events: none; }
+    #tapzone .taplabel span { color: var(--ink-soft); font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.8rem; letter-spacing: 0; }
+    .floatcoin {
+      position: absolute; color: var(--gold); font-size: 1.15rem; letter-spacing: 0.02em;
+      pointer-events: none; animation: floatUp 0.9s ease-out forwards; text-shadow: 0 2px 0 #7a5b00; z-index: 5;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-70px) scale(1.15); }
+    }
+
+    #toast { margin-top: 0.7rem; color: var(--ink-soft); font-weight: 700; font-size: 0.85rem; min-height: 1.2em; text-align: center; }
+    #toast b { color: var(--gold); }
+    #toast .t { color: var(--teal); }
+
+    .shophead { margin: 1rem 0 0.6rem; font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; }
+    .shop { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+    .item { background: #0e0d18; border: 3px solid var(--line); border-radius: 12px; padding: 0.7rem 0.8rem;
+      display: flex; flex-direction: column; gap: 0.3rem; }
+    .item .name { font-family: 'Bungee', cursive; font-size: 0.85rem; letter-spacing: 0.03em; }
+    .item .name .own { color: var(--teal); font-size: 0.75rem; }
+    .item .desc { color: var(--ink-soft); font-weight: 700; font-size: 0.8rem; line-height: 1.4; flex: 1; }
+    .shopbtn {
+      font-size: 0.8rem; letter-spacing: 0.04em; background: var(--gold); color: #3d2c00;
+      border: none; border-radius: 10px; padding: 0.6rem 0.5rem; cursor: pointer;
+      box-shadow: 0 3px 0 #a8840f; transition: transform 0.08s;
+    }
+    .shopbtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a8840f; }
+    .shopbtn:disabled { background: var(--line); color: var(--ink-soft); box-shadow: none; cursor: default; }
+
+    .regulars { margin-top: 1rem; }
+    .regulars .rhead { font-size: 0.72rem; letter-spacing: 0.14em; color: var(--ink-soft); font-weight: 800; margin-bottom: 0.45rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+    .chip { background: #0e0d18; border: 2px solid var(--line); border-radius: 999px;
+      padding: 0.3rem 0.75rem; font-weight: 800; font-size: 0.82rem; color: var(--ink); }
+    .chip.locked { color: var(--ink-soft); border-style: dashed; }
+    .chip b { color: var(--gold); }
+
+    .underbar { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; gap: 0.6rem; }
+    .underbar .save-note { color: var(--ink-soft); font-weight: 700; font-size: 0.8rem; }
+    .resetbtn {
+      font-family: 'Bungee', cursive; font-size: 0.72rem; letter-spacing: 0.05em;
+      background: transparent; color: var(--ink-soft); border: 2px solid var(--line);
+      border-radius: 10px; padding: 0.5rem 0.9rem; cursor: pointer;
+    }
+    .resetbtn:hover { color: var(--red); border-color: var(--red); }
+
+    .hint { margin-top: 1rem; color: var(--ink-soft); font-weight: 600; font-size: 0.88rem; text-align: center; }
+    .hint b { color: var(--gold); }
+    footer { margin-top: 1.4rem; color: var(--ink-soft); font-size: 0.8rem; font-weight: 600; text-align: center; }
+    footer a { color: var(--gold); text-decoration: none; }
+    @media (max-width: 420px) { .shop { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="logo" href="../"><span>★</span> ARCADE</a>
+    <a class="home" href="../">← back to the arcade</a>
+  </div>
+
+  <header>
+    <img class="hero" src="../assets/images/cafe/hero.webp" alt="A pixel orange cat barista in an apron and red bow tie holding a steaming cup of coffee behind a wooden café counter" />
+    <h1><span class="star">★</span> CAT CAFÉ <span class="star">★</span></h1>
+    <p>Run a café for cats. Tap the barista, serve the coffee, <b>hire more cats.</b></p>
+  </header>
+
+  <div id="stage">
+    <div class="hud">
+      <div class="cell coins">COINS<b id="coins">0</b></div>
+      <div class="cell persec">PER SEC<b id="perSec">0</b></div>
+      <div class="cell served">SERVED<b id="served">0</b></div>
+    </div>
+
+    <div class="rankbar">
+      <span class="lbl">CAFÉ RANK</span>
+      <span class="rank" id="rank">Corner Cart</span>
+      <span class="next" id="rankNext">serve 25 for Cozy Café</span>
+    </div>
+
+    <button id="tapzone" aria-label="Serve a customer">
+      <img src="../assets/images/cafe/hero.webp" alt="Pixel cat barista" />
+      <div class="taplabel">TAP TO SERVE · <span id="perTapLabel">+1 coin per serve</span></div>
+    </button>
+
+    <div id="toast">welcome to the café. tap the barista to serve your first customer.</div>
+
+    <div class="shophead">— CAFÉ UPGRADES —</div>
+    <div class="shop" id="shop"></div>
+
+    <div class="regulars">
+      <div class="rhead">— REGULARS —</div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="underbar">
+      <span class="save-note">progress auto-saves · the cats keep serving while you're away</span>
+      <button class="resetbtn" id="resetBtn">RESET CAFÉ</button>
+    </div>
+  </div>
+
+  <p class="hint"><b>tap</b> the barista to serve · hire <b>purristas</b> to serve while you nap · come back for <b>offline coins</b></p>
+  <footer>the cats deny everything · <a href="../">samson arcade</a></footer>
+
+  <script>
+    'use strict';
+    var SAVE_KEY = 'catCafeSaveV1';
+
+    var UPGRADES = [
+      { id: 'purrista', name: 'PURRISTA', base: 50, desc: 'Hire a cat barista. Serves +1 customer per second, forever.', fmt: function (n) { return '+1/sec each · owned ' + n; } },
+      { id: 'menu', name: 'FANCY MENU', base: 100, desc: 'Add the salmon scone. +1 coin per serve, every serve.', fmt: function (n) { return '+1 per serve · owned ' + n; } },
+      { id: 'latte', name: 'CATNIP LATTE', base: 400, desc: 'One sip and the customers tip double. Doubles coins per serve.', fmt: function (n) { return 'x2 per serve · owned ' + n; } },
+      { id: 'goldfish', name: 'GOLDEN FISH SPECIAL', base: 1500, desc: 'A fish so fancy it costs a fortune. +10 coins per serve.', fmt: function (n) { return '+10 per serve · owned ' + n; } }
+    ];
+    var RANKS = [
+      { at: 0, name: 'Corner Cart' },
+      { at: 25, name: 'Cozy Café' },
+      { at: 100, name: 'Purrfect Café' },
+      { at: 300, name: 'Catnip Hotspot' },
+      { at: 750, name: 'Feline Fine Dining' },
+      { at: 1500, name: "The Cat's Meow" },
+      { at: 5000, name: 'Legendary Cat Café' }
+    ];
+    var REGULARS = [
+      { at: 10, name: 'Miso' }, { at: 25, name: 'Biscuit' }, { at: 50, name: 'Waffles' },
+      { at: 100, name: 'Prof. Whiskers' }, { at: 200, name: 'Duchess' },
+      { at: 400, name: 'Sir Pounce-a-lot' }, { at: 800, name: 'Chairman Meow' },
+      { at: 1500, name: 'The Mayor' }
+    ];
+    var QUIPS = [
+      'another satisfied customer. another nap earned.',
+      'the espresso machine purrs. so does the staff.',
+      'a regular just ordered "the usual". it is a fish.',
+      'someone left a tip. it is also a fish.',
+      'the café smells like coffee and warm sunbeams.',
+      'a new customer walked in. it is also a cat. obviously.'
+    ];
+
+    var state = { coins: 0, served: 0, upgrades: {}, lastSeen: Date.now() };
+    UPGRADES.forEach(function (u) { state.upgrades[u.id] = 0; });
+
+    function load() {
+      try {
+        var raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        var s = JSON.parse(raw);
+        if (typeof s.coins === 'number') state.coins = s.coins;
+        if (typeof s.served === 'number') state.served = s.served;
+        if (s.upgrades) UPGRADES.forEach(function (u) {
+          if (typeof s.upgrades[u.id] === 'number') state.upgrades[u.id] = s.upgrades[u.id];
+        });
+        if (typeof s.lastSeen === 'number') state.lastSeen = s.lastSeen;
+      } catch (e) {}
+    }
+    function save() {
+      state.lastSeen = Date.now();
+      try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    function fmt(n) {
+      if (n < 1000) return String(Math.floor(n));
+      if (n < 1e6) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+      if (n < 1e9) return (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+      return (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+    }
+    function cost(u) { return Math.floor(u.base * Math.pow(1.15, state.upgrades[u.id])); }
+    function perServe() {
+      var base = 1 + state.upgrades.menu * 1 + state.upgrades.goldfish * 10;
+      return base * Math.pow(2, state.upgrades.latte);
+    }
+    function perSec() { return state.upgrades.purrista * 1 * perServe(); }
+
+    var coinsEl = document.getElementById('coins');
+    var perSecEl = document.getElementById('perSec');
+    var servedEl = document.getElementById('served');
+    var rankEl = document.getElementById('rank');
+    var rankNextEl = document.getElementById('rankNext');
+    var toastEl = document.getElementById('toast');
+    var tapzone = document.getElementById('tapzone');
+    var perTapLabel = document.getElementById('perTapLabel');
+
+    function setToast(html) { toastEl.innerHTML = html; }
+
+    function currentRank() {
+      var r = RANKS[0];
+      for (var i = 0; i < RANKS.length; i++) if (state.served >= RANKS[i].at) r = RANKS[i];
+      return r;
+    }
+    function nextRank() {
+      for (var i = 0; i < RANKS.length; i++) if (state.served < RANKS[i].at) return RANKS[i];
+      return null;
+    }
+
+    function renderShop() {
+      var shop = document.getElementById('shop');
+      shop.innerHTML = '';
+      UPGRADES.forEach(function (u) {
+        var div = document.createElement('div');
+        div.className = 'item';
+        var name = document.createElement('div');
+        name.className = 'name';
+        name.innerHTML = u.name + ' <span class="own">×' + state.upgrades[u.id] + '</span>';
+        var desc = document.createElement('div');
+        desc.className = 'desc';
+        desc.textContent = u.desc + ' (' + u.fmt(state.upgrades[u.id]) + ')';
+        var btn = document.createElement('button');
+        btn.className = 'shopbtn';
+        btn.id = 'buy-' + u.id;
+        btn.textContent = 'BUY · ' + fmt(cost(u)) + ' coins';
+        btn.disabled = state.coins < cost(u);
+        btn.addEventListener('click', function () { buy(u); });
+        div.appendChild(name); div.appendChild(desc); div.appendChild(btn);
+        shop.appendChild(div);
+      });
+    }
+
+    function renderRegulars() {
+      var chips = document.getElementById('chips');
+      chips.innerHTML = '';
+      REGULARS.forEach(function (r) {
+        var c = document.createElement('span');
+        if (state.served >= r.at) {
+          c.className = 'chip';
+          c.innerHTML = '🐾 <b>' + r.name + '</b>';
+        } else {
+          c.className = 'chip locked';
+          c.textContent = '? · serve ' + r.at;
+        }
+        chips.appendChild(c);
+      });
+    }
+
+    function render() {
+      coinsEl.textContent = fmt(state.coins);
+      perSecEl.textContent = fmt(perSec()) + '/s';
+      servedEl.textContent = fmt(state.served);
+      perTapLabel.textContent = '+' + fmt(perServe()) + ' coins per serve';
+      rankEl.textContent = currentRank().name;
+      var nx = nextRank();
+      rankNextEl.textContent = nx ? 'serve ' + fmt(nx.at) + ' for ' + nx.name : 'max rank reached. the cats salute you.';
+      UPGRADES.forEach(function (u) {
+        var btn = document.getElementById('buy-' + u.id);
+        if (btn) {
+          btn.disabled = state.coins < cost(u);
+          btn.textContent = 'BUY · ' + fmt(cost(u)) + ' coins';
+        }
+      });
+      renderRegulars();
+    }
+
+    // ---- audio: tiny synth ----
+    var AC = null;
+    function audio() {
+      if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { AC = null; } }
+      if (AC && AC.state === 'suspended') AC.resume();
+      return AC;
+    }
+    function beep(freq, dur, type, vol, when, slideTo) {
+      var ac = audio(); if (!ac) return;
+      var o = ac.createOscillator(), g = ac.createGain();
+      var t = ac.currentTime + (when || 0);
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+      g.gain.setValueAtTime(vol || 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ac.destination);
+      o.start(t); o.stop(t + dur + 0.02);
+    }
+    var sfx = {
+      serve: function () { beep(660, 0.09, 'sine', 0.05, 0, 880); beep(990, 0.07, 'sine', 0.03, 0.05); },
+      buy: function () { [523, 659, 784].forEach(function (f, i) { beep(f, 0.1, 'triangle', 0.06, i * 0.06); }); },
+      rank: function () { [523, 659, 784, 1046].forEach(function (f, i) { beep(f, 0.14, 'triangle', 0.07, i * 0.08); }); }
+    };
+
+    var lastRank = null;
+    function serve(n, x, y) {
+      var gain = perServe() * n;
+      state.coins += gain;
+      state.served += n;
+      if (x !== undefined && y !== undefined) {
+        var f = document.createElement('span');
+        f.className = 'floatcoin';
+        f.textContent = '+' + fmt(gain);
+        f.style.left = (x - 20) + 'px';
+        f.style.top = (y - 10) + 'px';
+        tapzone.appendChild(f);
+        setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 950);
+      }
+      var r = currentRank().name;
+      if (lastRank && r !== lastRank) {
+        sfx.rank();
+        setToast('<b>new café rank: ' + r + '!</b> the regulars approve.');
+      }
+      lastRank = r;
+      render();
+    }
+
+    function buy(u) {
+      var c = cost(u);
+      if (state.coins < c) return;
+      state.coins -= c;
+      state.upgrades[u.id]++;
+      sfx.buy();
+      setToast('<b>' + u.name + ' hired!</b> ' + QUIPS[Math.floor(Math.random() * QUIPS.length)]);
+      save();
+      renderShop();
+      render();
+    }
+
+    tapzone.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      audio();
+      var rect = tapzone.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      tapzone.classList.add('squish');
+      setTimeout(function () { tapzone.classList.remove('squish'); }, 90);
+      sfx.serve();
+      serve(1, x, y);
+      save();
+    });
+    tapzone.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+    document.getElementById('resetBtn').addEventListener('click', function () {
+      if (!window.confirm('Close the café and start over? All coins, upgrades, and regulars will be gone.')) return;
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      state = { coins: 0, served: 0, upgrades: {}, lastSeen: Date.now() };
+      UPGRADES.forEach(function (u) { state.upgrades[u.id] = 0; });
+      lastRank = currentRank().name;
+      setToast('fresh café, fresh start. the barista is ready when you are.');
+      renderShop();
+      render();
+      save();
+    });
+
+    // ---- idle loop + offline earnings ----
+    load();
+    lastRank = currentRank().name;
+    var awaySec = Math.floor((Date.now() - state.lastSeen) / 1000);
+    if (awaySec > 60 && perSec() > 0) {
+      var capped = Math.min(awaySec, 8 * 3600);
+      var earned = perSec() * capped;
+      var servedWhileAway = state.upgrades.purrista * capped;
+      state.coins += earned;
+      state.served += servedWhileAway;
+      lastRank = currentRank().name;
+      setTimeout(function () {
+        setToast('welcome back! while you were away the cats served <b>' + fmt(servedWhileAway) +
+          '</b> customers and earned <b>' + fmt(earned) + ' coins</b>.');
+      }, 400);
+    }
+    renderShop();
+    render();
+    save();
+
+    var lastTick = Date.now();
+    setInterval(function () {
+      var now = Date.now();
+      var dt = (now - lastTick) / 1000;
+      lastTick = now;
+      var ps = perSec();
+      if (ps > 0) {
+        var gained = ps * dt;
+        state.coins += gained;
+        state.served += state.upgrades.purrista * dt;
+        var r = currentRank().name;
+        if (r !== lastRank) {
+          lastRank = r;
+          sfx.rank();
+          setToast('<b>new café rank: ' + r + '!</b> the regulars approve.');
+        }
+        coinsEl.textContent = fmt(state.coins);
+        servedEl.textContent = fmt(state.served);
+        rankEl.textContent = r;
+        var nx = nextRank();
+        rankNextEl.textContent = nx ? 'serve ' + fmt(nx.at) + ' for ' + nx.name : 'max rank reached. the cats salute you.';
+        UPGRADES.forEach(function (u) {
+          var btn = document.getElementById('buy-' + u.id);
+          if (btn) btn.disabled = state.coins < cost(u);
+        });
+        renderRegulars();
+      }
+    }, 250);
+    setInterval(save, 5000);
+    window.addEventListener('beforeunload', save);
+  </script>
+</body>
+</html>
